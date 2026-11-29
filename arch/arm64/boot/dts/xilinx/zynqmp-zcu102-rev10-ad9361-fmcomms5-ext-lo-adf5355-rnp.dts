@@ -50,3 +50,28 @@
                 line-name = "adf5355-rfen";
         };
 };
+
+/* RnP ARGUS-93: the FPGA spectrum (adi-hdl-rnp argus-93-spectrum:
+ * argus_spectrum and spectrum_dma at 0x9C440000, PS interrupt ps-11 = GIC
+ * SPI 107, memory through HPC1, coherent like the RX and TX DMAs). Read
+ * through the IIO device labelled rnp-spectrum (driver argus-fpga-stream). */
+&fpga_axi {
+	spectrum_dma: dma-controller@9c440000 {
+		compatible = "adi,axi-dmac-1.00.a";
+		reg = <0x9c440000 0x10000>;
+		#dma-cells = <1>;
+		#clock-cells = <0>;
+		dma-coherent;
+		interrupts = <0 107 IRQ_TYPE_LEVEL_HIGH>;
+		clocks = <&zynqmp_clk 73>;
+	};
+};
+
+/ {
+	rnp_spectrum: spectrum {
+		compatible = "argus,fpga-stream-1.0";
+		label = "rnp-spectrum";
+		dmas = <&spectrum_dma 0>;
+		dma-names = "rx";
+	};
+};
