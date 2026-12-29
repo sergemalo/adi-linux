@@ -756,16 +756,16 @@ static int __maybe_unused cdns_spi_runtime_resume(struct device *dev)
 	struct cdns_spi *xspi = spi_controller_get_devdata(ctlr);
 	int ret;
 
-	ret = clk_prepare_enable(xspi->pclk);
+	ret = clk_enable(xspi->pclk);
 	if (ret) {
 		dev_err(dev, "Cannot enable APB clock.\n");
 		return ret;
 	}
 
-	ret = clk_prepare_enable(xspi->ref_clk);
+	ret = clk_enable(xspi->ref_clk);
 	if (ret) {
 		dev_err(dev, "Cannot enable device clock.\n");
-		clk_disable_unprepare(xspi->pclk);
+		clk_disable(xspi->pclk);
 		return ret;
 	}
 	return 0;
@@ -775,7 +775,9 @@ static int __maybe_unused cdns_spi_runtime_resume(struct device *dev)
  * cdns_spi_runtime_suspend - Runtime suspend method for the SPI driver
  * @dev:	Address of the platform_device structure
  *
- * This function disables the clocks
+ * This function disables the clocks. They stay prepared: unpreparing takes the
+ * global clk prepare_lock, and a clk_get_rate() on a clock provided by a device
+ * on this bus holds that lock while it waits for this suspend to finish.
  *
  * Return:	Always 0
  */
@@ -784,8 +786,8 @@ static int __maybe_unused cdns_spi_runtime_suspend(struct device *dev)
 	struct spi_controller *ctlr = dev_get_drvdata(dev);
 	struct cdns_spi *xspi = spi_controller_get_devdata(ctlr);
 
-	clk_disable_unprepare(xspi->ref_clk);
-	clk_disable_unprepare(xspi->pclk);
+	clk_disable(xspi->ref_clk);
+	clk_disable(xspi->pclk);
 
 	return 0;
 }
